@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorldVoyage — Explore The World</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;900&family=Open+Sans:wght@300;400;600&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --ocean: #0B1D26;
+    --sky: #1B4965;
+    --aqua: #62B6CB;
+    --orange: #FF7A00;
+    --white: #FFFFFF;
+    --bg-alt: #102A36;
+    --card: #163847;
+    --card-hover: #1e4a5e;
+    --text-muted: rgba(255,255,255,0.6);
+    --transition: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--ocean);
+    color: var(--white);
+    font-family: 'Open Sans', sans-serif;
+    font-size: 17px;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ── CUSTOM CURSOR ── */
+  .cursor-dot {
+    width: 8px; height: 8px;
+    background: var(--orange);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none; z-index: 99999;
+    transition: transform 0.1s;
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 2px solid rgba(255,122,0,0.5);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none; z-index: 99998;
+    transition: transform 0.12s, width 0.2s, height 0.2s, border-color 0.2s;
+  }
+  body:hover .cursor-ring.hovered {
+    width: 60px; height: 60px;
+    border-color: var(--orange);
+  }
+
+  /* ── LOADER ── */
+  #loader {
+    position: fixed; inset: 0;
+    background: var(--ocean);
+    z-index: 99997;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 0.8s, visibility 0.8s;
+  }
+  #loader.hidden { opacity: 0; visibility: hidden; }
+  .loader-globe {
+    font-size: 64px; animation: spin 2s linear infinite;
+    filter: drop-shadow(0 0 20px var(--aqua));
+  }
+  .loader-text {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px; letter-spacing: 4px;
+    text-transform: uppercase; color: var(--aqua);
+    margin-top: 20px; animation: pulse 1.5s ease-in-out infinite;
+  }
+  .loader-bar {
+    width: 200px; height: 2px;
+    background: rgba(98,182,203,0.2);
+    margin-top: 16px; border-radius: 2px; overflow: hidden;
+  }
+  .loader-fill {
+    height: 100%; background: linear-gradient(90deg, var(--aqua), var(--orange));
+    animation: load 2.5s ease-in-out forwards;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+  @keyframes load { from{width:0} to{width:100%} }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 1000;
+    padding: 0 48px;
+    height: 72px;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: all 0.4s var(--transition);
+  }
+  nav.scrolled {
+    background: rgba(11,29,38,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(98,182,203,0.15);
+    height: 60px;
+  }
+  .nav-logo {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900; font-size: 22px;
+    letter-spacing: -0.5px;
+    display: flex; align-items: center; gap: 8px;
+    text-decoration: none; color: var(--white);
+  }
+  .nav-logo span { color: var(--orange); }
+  .nav-links {
+    display: flex; align-items: center; gap: 36px;
+    list-style: none;
+  }
+  .nav-links a {
+    color: rgba(255,255,255,0.75);
+    text-decoration: none;
+    font-size: 13px; font-weight: 600;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    transition: color 0.3s;
+    position: relative; padding-bottom: 4px;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute;
+    bottom: 0; left: 0; width: 0; height: 2px;
+    background: var(--orange);
+    transition: width 0.3s var(--transition);
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--white); }
+  .nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+  .nav-cta {
+    background: var(--orange);
+    color: var(--white) !important;
+    padding: 10px 24px !important;
+    border-radius: 40px;
+    transition: background 0.3s, transform 0.2s, box-shadow 0.3s !important;
+  }
+  .nav-cta:hover {
+    background: #ff9630 !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255,122,0,0.4);
+  }
+  .nav-cta::after { display: none !important; }
+  .hamburger {
+    display: none; flex-direction: column; gap: 5px;
+    cursor: pointer; padding: 8px;
+  }
+  .hamburger span {
+    width: 26px; height: 2px;
+    background: var(--white);
+    transition: all 0.3s;
+    border-radius: 2px;
+  }
+  .hamburger.active span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
+  .hamburger.active span:nth-child(2) { opacity: 0; }
+  .hamburger.active span:nth-child(3) { transform: rotate(-45deg) translate(5px, -5px); }
+  .mobile-menu {
+    display: none;
+    position: fixed; top: 60px; left: 0; right: 0;
+    background: rgba(11,29,38,0.97);
+    backdrop-filter: blur(20px);
+    padding: 24px; z-index: 999;
+    border-bottom: 1px solid rgba(98,182,203,0.2);
+    flex-direction: column; gap: 20px;
+  }
+  .mobile-menu.open { display: flex; }
+  .mobile-menu a {
+    color: rgba(255,255,255,0.8);
+    text-decoration: none;
+    font-size: 15px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  /* ── HERO ── */
+  #hero {
+    position: relative; height: 100vh; min-height: 600px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .hero-video-bg {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #0B1D26 0%, #1B4965 40%, #0B1D26 100%);
+    overflow: hidden;
+  }
+  .hero-video-bg::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 50%, rgba(98,182,203,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 30%, rgba(255,122,0,0.1) 0%, transparent 50%);
+    animation: heroShift 12s ease-in-out infinite alternate;
+  }
+  @keyframes heroShift {
+    from { transform: scale(1); }
+    to { transform: scale(1.05) translateX(-2%); }
+  }
+  /* Animated particles */
+  .particles { position: absolute; inset: 0; overflow: hidden; }
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--aqua);
+    opacity: 0;
+    animation: float-up linear infinite;
+  }
+  @keyframes float-up {
+    0% { transform: translateY(100vh) scale(0); opacity: 0; }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.2; }
+    100% { transform: translateY(-100px) scale(1); opacity: 0; }
+  }
+  .hero-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(11,29,38,0.3) 0%, rgba(11,29,38,0.6) 60%, rgba(11,29,38,1) 100%);
+  }
+  .hero-content {
+    position: relative; z-index: 2;
+    text-align: center; padding: 0 24px;
+    max-width: 900px;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(98,182,203,0.15);
+    border: 1px solid rgba(98,182,203,0.3);
+    border-radius: 40px;
+    padding: 8px 20px;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--aqua);
+    margin-bottom: 28px;
+    opacity: 0; animation: fadeInUp 0.8s 0.3s forwards;
+  }
+  .hero-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 900; line-height: 1;
+    letter-spacing: -2px;
+    opacity: 0; animation: fadeInUp 0.8s 0.5s forwards;
+  }
+  .hero-title .line1 { display: block; color: var(--white); }
+  .hero-title .line2 {
+    display: block;
+    background: linear-gradient(135deg, var(--aqua), var(--orange));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-subtitle {
+    font-size: clamp(16px, 2vw, 20px);
+    color: rgba(255,255,255,0.7);
+    margin: 24px auto 40px;
+    max-width: 520px;
+    line-height: 1.7;
+    opacity: 0; animation: fadeInUp 0.8s 0.7s forwards;
+  }
+  .hero-btns {
+    display: flex; gap: 16px;
+    justify-content: center; flex-wrap: wrap;
+    opacity: 0; animation: fadeInUp 0.8s 0.9s forwards;
+  }
+  .btn-primary {
+    background: var(--orange);
+    color: var(--white);
+    padding: 16px 36px;
+    border-radius: 50px; border: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    cursor: pointer; text-decoration: none;
+    transition: all 0.3s var(--transition);
+    box-shadow: 0 0 0 0 rgba(255,122,0,0);
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+  .btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 32px rgba(255,122,0,0.5);
+    background: #ff9630;
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--white);
+    padding: 16px 36px;
+    border-radius: 50px;
+    border: 1px solid rgba(255,255,255,0.3);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase;
+    cursor: pointer; text-decoration: none;
+    transition: all 0.3s;
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+  .btn-secondary:hover {
+    border-color: var(--aqua);
+    color: var(--aqua);
+    transform: translateY(-3px);
+  }
+  .scroll-indicator {
+    position: absolute; bottom: 40px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    color: rgba(255,255,255,0.4);
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    animation: fadeInUp 1s 1.5s forwards; opacity: 0;
+  }
+  .scroll-mouse {
+    width: 24px; height: 38px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 12px;
+    display: flex; justify-content: center; padding-top: 6px;
+  }
+  .scroll-wheel {
+    width: 3px; height: 8px;
+    background: var(--orange);
+    border-radius: 3px;
+    animation: scrollAnim 1.8s ease-in-out infinite;
+  }
+  @keyframes scrollAnim {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(12px); opacity: 0; }
+  }
+  @keyframes fadeInUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    background: var(--card);
+    border-top: 1px solid rgba(98,182,203,0.15);
+    border-bottom: 1px solid rgba(98,182,203,0.15);
+    padding: 28px 48px;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    text-align: center;
+    position: relative; z-index: 2;
+  }
+  .stat-item { padding: 0 24px; }
+  .stat-item + .stat-item { border-left: 1px solid rgba(255,255,255,0.1); }
+  .stat-num {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 36px; font-weight: 900;
+    color: var(--orange);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 12px; letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    margin-top: 6px;
+  }
+
+  /* ── SECTION COMMON ── */
+  section { padding: 100px 0; }
+  .section-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--orange); font-size: 12px;
+    font-weight: 700; letter-spacing: 2.5px;
+    text-transform: uppercase; margin-bottom: 16px;
+  }
+  .section-tag::before {
+    content: '';
+    width: 24px; height: 2px;
+    background: var(--orange);
+  }
+  .section-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 900; line-height: 1.1;
+    letter-spacing: -1px;
+  }
+  .section-title em {
+    font-style: italic;
+    color: var(--aqua);
+    font-family: 'Playfair Display', serif;
+  }
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 48px; }
+
+  /* ── DESTINATION SECTION ── */
+  .destination-section {
+    padding: 80px 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .destination-section:nth-child(even) { background: var(--bg-alt); }
+  .destination-section::before {
+    content: attr(data-country);
+    position: absolute; right: -20px; top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 200px; font-weight: 900;
+    color: rgba(255,255,255,0.02);
+    pointer-events: none; line-height: 1;
+    letter-spacing: -10px;
+  }
+  .dest-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px; align-items: center;
+  }
+  .dest-grid.reverse { direction: rtl; }
+  .dest-grid.reverse > * { direction: ltr; }
+  .dest-media { position: relative; }
+  .dest-img-main {
+    width: 100%; aspect-ratio: 4/3;
+    object-fit: cover;
+    border-radius: 20px;
+    transition: transform 0.5s var(--transition);
+  }
+  .dest-media:hover .dest-img-main { transform: scale(1.02); }
+  .dest-img-thumb {
+    position: absolute; bottom: -24px; right: -24px;
+    width: 160px; aspect-ratio: 1;
+    object-fit: cover; border-radius: 16px;
+    border: 4px solid var(--ocean);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    transition: transform 0.4s;
+  }
+  .dest-media:hover .dest-img-thumb { transform: rotate(-5deg) scale(1.05); }
+  .dest-badge {
+    position: absolute; top: 20px; left: 20px;
+    background: var(--orange);
+    color: var(--white);
+    padding: 8px 16px; border-radius: 40px;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .dest-info { padding: 20px 0; }
+  .dest-flag { font-size: 48px; margin-bottom: 12px; display: block; }
+  .dest-name {
+    font-family: 'Montserrat', sans-serif;
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 900; line-height: 1;
+    margin-bottom: 8px;
+  }
+  .dest-tagline {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-style: italic;
+    color: var(--aqua); margin-bottom: 20px;
+  }
+  .dest-desc {
+    color: rgba(255,255,255,0.7);
+    line-height: 1.8; margin-bottom: 28px;
+    font-size: 16px;
+  }
+  .dest-highlights {
+    display: flex; flex-direction: column; gap: 10px;
+    margin-bottom: 28px;
+  }
+  .highlight {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 14px; color: rgba(255,255,255,0.8);
+  }
+  .highlight i { color: var(--orange); width: 16px; }
+
+  /* IMAGE GALLERY GRID */
+  .img-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px; margin: 20px 0;
+  }
+  .gallery-item {
+    aspect-ratio: 1; overflow: hidden;
+    border-radius: 8px; cursor: pointer; position: relative;
+  }
+  .gallery-item img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s var(--transition);
+  }
+  .gallery-item:hover img { transform: scale(1.1); }
+  .gallery-item::after {
+    content: '\f002';
+    font-family: 'Font Awesome 6 Free'; font-weight: 900;
+    position: absolute; inset: 0;
+    background: rgba(11,29,38,0.5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: var(--white);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .gallery-item:hover::after { opacity: 1; }
+
+  /* VIDEO SECTION */
+  .dest-video {
+    margin: 20px 0;
+    border-radius: 16px; overflow: hidden;
+    position: relative;
+    background: var(--card);
+    aspect-ratio: 16/9;
+  }
+  .dest-video iframe {
+    width: 100%; height: 100%; border: none; display: block;
+  }
+  .video-label {
+    position: absolute; top: 12px; left: 12px;
+    background: rgba(11,29,38,0.85);
+    border: 1px solid rgba(98,182,203,0.2);
+    padding: 6px 14px; border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    display: flex; align-items: center; gap: 6px;
+    pointer-events: none;
+  }
+  .video-label i { color: var(--orange); }
+
+  /* AMBIENT SOUND */
+  .ambient-section { margin: 16px 0; }
+  .ambient-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--card);
+    border: 1px solid rgba(98,182,203,0.2);
+    color: var(--white);
+    padding: 12px 20px; border-radius: 40px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    cursor: pointer; transition: all 0.3s;
+    margin-right: 8px; margin-bottom: 8px;
+  }
+  .ambient-btn:hover, .ambient-btn.playing {
+    background: var(--orange);
+    border-color: var(--orange);
+  }
+  .ambient-btn i { font-size: 14px; }
+  .sound-wave {
+    display: inline-flex; align-items: center; gap: 2px;
+    height: 16px;
+  }
+  .sound-wave span {
+    width: 3px; background: currentColor;
+    border-radius: 2px;
+    animation: wave 0.8s ease-in-out infinite alternate;
+  }
+  .sound-wave span:nth-child(1) { height: 6px; animation-delay: 0s; }
+  .sound-wave span:nth-child(2) { height: 12px; animation-delay: 0.15s; }
+  .sound-wave span:nth-child(3) { height: 8px; animation-delay: 0.3s; }
+  .sound-wave span:nth-child(4) { height: 14px; animation-delay: 0.1s; }
+  .sound-wave span:nth-child(5) { height: 6px; animation-delay: 0.25s; }
+  .ambient-btn:not(.playing) .sound-wave { display: none; }
+  @keyframes wave {
+    from { transform: scaleY(1); }
+    to { transform: scaleY(2); }
+  }
+
+  /* GIF decorations */
+  .gif-deco {
+    display: flex; gap: 12px;
+    flex-wrap: wrap; margin: 16px 0;
+  }
+  .gif-deco img {
+    height: 40px; width: auto;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+    animation: floatGif 3s ease-in-out infinite;
+  }
+  .gif-deco img:nth-child(2) { animation-delay: 0.5s; }
+  .gif-deco img:nth-child(3) { animation-delay: 1s; }
+  @keyframes floatGif {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  /* ── WORLD MAP ── */
+  #world-map { background: var(--bg-alt); overflow: hidden; }
+  .map-container {
+    position: relative;
+    max-width: 900px; margin: 48px auto 0;
+  }
+  .world-map-svg {
+    width: 100%; filter: drop-shadow(0 20px 60px rgba(0,0,0,0.5));
+  }
+  .map-pin {
+    position: absolute;
+    cursor: pointer;
+    transform: translate(-50%, -100%);
+    display: flex; flex-direction: column; align-items: center;
+    transition: transform 0.3s var(--transition);
+  }
+  .map-pin:hover { transform: translate(-50%, -100%) scale(1.2); }
+  .pin-dot {
+    width: 18px; height: 18px;
+    background: var(--orange);
+    border-radius: 50%; border: 3px solid var(--white);
+    box-shadow: 0 0 0 6px rgba(255,122,0,0.3);
+    animation: pingPulse 2s ease-in-out infinite;
+    position: relative; z-index: 2;
+  }
+  @keyframes pingPulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255,122,0,0.5); }
+    50% { box-shadow: 0 0 0 10px rgba(255,122,0,0); }
+  }
+  .pin-label {
+    background: var(--card);
+    border: 1px solid rgba(98,182,203,0.2);
+    padding: 6px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 700;
+    white-space: nowrap;
+    margin-top: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    pointer-events: none;
+  }
+  .pin-flag { font-size: 16px; margin-right: 4px; }
+  .pin-stem {
+    width: 2px; height: 30px;
+    background: linear-gradient(to bottom, var(--orange), transparent);
+    margin-bottom: -4px;
+  }
+
+  /* ── GALLERY ── */
+  #gallery { background: var(--ocean); }
+  .masonry-grid {
+    columns: 4; column-gap: 16px;
+    margin-top: 48px;
+  }
+  .masonry-item {
+    break-inside: avoid;
+    margin-bottom: 16px;
+    position: relative; overflow: hidden;
+    border-radius: 12px; cursor: pointer;
+  }
+  .masonry-item img {
+    width: 100%; display: block;
+    transition: transform 0.5s var(--transition);
+  }
+  .masonry-item:hover img { transform: scale(1.08); }
+  .masonry-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(11,29,38,0.9), transparent);
+    opacity: 0; transition: opacity 0.3s;
+    display: flex; align-items: flex-end; padding: 16px;
+  }
+  .masonry-item:hover .masonry-overlay { opacity: 1; }
+  .masonry-title {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700; font-size: 14px;
+    color: var(--white);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .masonry-title i { color: var(--orange); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.95);
+    z-index: 9999;
+    display: none; align-items: center; justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-inner {
+    position: relative;
+    max-width: 900px; width: 90%;
+    animation: modalIn 0.3s var(--transition);
+  }
+  @keyframes modalIn {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-img {
+    width: 100%; border-radius: 12px;
+    max-height: 80vh; object-fit: contain;
+    display: block;
+  }
+  .modal-close {
+    position: absolute; top: -48px; right: 0;
+    background: none; border: none; color: var(--white);
+    font-size: 28px; cursor: pointer;
+    transition: transform 0.2s, color 0.2s;
+  }
+  .modal-close:hover { transform: rotate(90deg); color: var(--orange); }
+  .modal-nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: var(--white); border-radius: 50%;
+    width: 48px; height: 48px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 18px;
+    transition: all 0.2s; backdrop-filter: blur(10px);
+  }
+  .modal-nav:hover { background: var(--orange); border-color: var(--orange); }
+  .modal-prev { left: -64px; }
+  .modal-next { right: -64px; }
+  .modal-caption {
+    text-align: center; margin-top: 16px;
+    font-family: 'Playfair Display', serif;
+    font-style: italic; color: rgba(255,255,255,0.6);
+    font-size: 15px;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative; overflow: hidden;
+    background: #060f14;
+    padding: 80px 0 40px;
+  }
+  .footer-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 30% 80%, rgba(27,73,101,0.3) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 20%, rgba(11,29,38,0.8) 0%, transparent 60%);
+  }
+  .footer-stars {
+    position: absolute; inset: 0; overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: var(--white);
+    border-radius: 50%;
+    opacity: 0;
+    animation: twinkle ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%,100% { opacity: 0; }
+    50% { opacity: 0.8; }
+  }
+  .footer-inner {
+    position: relative; z-index: 2;
+  }
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 48px; margin-bottom: 64px;
+  }
+  .footer-logo-section .nav-logo {
+    font-size: 26px; margin-bottom: 16px; display: inline-flex;
+  }
+  .footer-desc {
+    color: rgba(255,255,255,0.5);
+    font-size: 14px; line-height: 1.8;
+    margin-bottom: 24px;
+  }
+  .social-links {
+    display: flex; gap: 12px;
+  }
+  .social-link {
+    width: 40px; height: 40px;
+    background: var(--card);
+    border: 1px solid rgba(98,182,203,0.15);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,0.6);
+    font-size: 15px; text-decoration: none;
+    transition: all 0.3s;
+  }
+  .social-link:hover {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: var(--white);
+    transform: translateY(-3px);
+  }
+  .footer-col h4 {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 20px; color: var(--white);
+  }
+  .footer-col ul { list-style: none; }
+  .footer-col ul li { margin-bottom: 10px; }
+  .footer-col ul a {
+    color: rgba(255,255,255,0.5);
+    text-decoration: none; font-size: 14px;
+    transition: color 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .footer-col ul a::before {
+    content: '';
+    width: 0; height: 1px;
+    background: var(--orange);
+    transition: width 0.3s;
+  }
+  .footer-col ul a:hover { color: var(--white); }
+  .footer-col ul a:hover::before { width: 12px; }
+  .footer-bottom {
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding-top: 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .footer-bottom p {
+    color: rgba(255,255,255,0.35);
+    font-size: 13px;
+  }
+  .footer-bottom span { color: var(--orange); }
+  .contact-info {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .contact-item {
+    display: flex; align-items: center; gap: 10px;
+    color: rgba(255,255,255,0.5); font-size: 13px;
+  }
+  .contact-item i { color: var(--orange); width: 14px; }
+
+  /* ── SCROLL REVEAL ── */
+  .reveal {
+    opacity: 0; transform: translateY(40px);
+    transition: opacity 0.7s var(--transition), transform 0.7s var(--transition);
+  }
+  .reveal.visible { opacity: 1; transform: none; }
+  .reveal-left {
+    opacity: 0; transform: translateX(-40px);
+    transition: opacity 0.7s 0.1s var(--transition), transform 0.7s 0.1s var(--transition);
+  }
+  .reveal-left.visible { opacity: 1; transform: none; }
+  .reveal-right {
+    opacity: 0; transform: translateX(40px);
+    transition: opacity 0.7s 0.1s var(--transition), transform 0.7s 0.1s var(--transition);
+  }
+  .reveal-right.visible { opacity: 1; transform: none; }
+
+  /* ── PROGRESS BAR ── */
+  #progress-bar {
+    position: fixed; top: 0; left: 0;
+    height: 3px; background: linear-gradient(90deg, var(--aqua), var(--orange));
+    z-index: 10001; transition: width 0.1s;
+    box-shadow: 0 0 10px var(--orange);
+  }
+
+  /* ── BACK TO TOP ── */
+  #back-top {
+    position: fixed; bottom: 32px; right: 32px;
+    width: 48px; height: 48px;
+    background: var(--orange);
+    border-radius: 50%; border: none;
+    color: var(--white); font-size: 18px;
+    cursor: pointer; z-index: 1000;
+    opacity: 0; visibility: hidden;
+    transform: translateY(16px);
+    transition: all 0.3s var(--transition);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 24px rgba(255,122,0,0.4);
+  }
+  #back-top.visible { opacity: 1; visibility: visible; transform: none; }
+  #back-top:hover { transform: translateY(-4px); box-shadow: 0 16px 32px rgba(255,122,0,0.5); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1280px) {
+    .container { padding: 0 32px; }
+    .dest-grid { gap: 40px; }
+  }
+  @media (max-width: 1024px) {
+    .masonry-grid { columns: 3; }
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+    .stats-bar { grid-template-columns: repeat(2, 1fr); gap: 0; }
+    .stat-item:nth-child(3) { border-left: none; border-top: 1px solid rgba(255,255,255,0.1); }
+    .stat-item:nth-child(4) { border-top: 1px solid rgba(255,255,255,0.1); }
+    .dest-grid { gap: 32px; }
+    .dest-name { font-size: clamp(28px, 4vw, 48px); }
+  }
+  @media (max-width: 768px) {
+    .container { padding: 0 20px; }
+    nav { padding: 0 20px; }
+    .nav-links { display: none; }
+    .hamburger { display: flex; }
+    section { padding: 56px 0; }
+    .destination-section { padding: 56px 0; }
+    .dest-grid { grid-template-columns: 1fr; gap: 32px; }
+    .dest-grid.reverse { direction: ltr; }
+    .dest-img-thumb { display: none; }
+    .img-gallery { grid-template-columns: repeat(2, 1fr); }
+    .masonry-grid { columns: 2; }
+    .stats-bar { grid-template-columns: repeat(2, 1fr); padding: 20px; }
+    .stat-num { font-size: 28px; }
+    .footer-grid { grid-template-columns: 1fr; gap: 28px; }
+    .modal-prev { left: 4px; }
+    .modal-next { right: 4px; }
+    .modal-nav { width: 36px; height: 36px; font-size: 14px; }
+    .dest-actions { gap: 10px; }
+    .btn-primary, .btn-secondary { padding: 13px 26px; font-size: 13px; }
+    .section-title { font-size: clamp(26px, 6vw, 42px); }
+    .dest-name { font-size: clamp(30px, 7vw, 48px); }
+    #back-top { bottom: 20px; right: 20px; width: 42px; height: 42px; }
+    .footer-bottom { flex-direction: column; align-items: flex-start; }
+  }
+  @media (max-width: 480px) {
+    .container { padding: 0 16px; }
+    .masonry-grid { columns: 2; }
+    .img-gallery { grid-template-columns: 1fr 1fr; }
+    .stats-bar { grid-template-columns: 1fr 1fr; padding: 16px; }
+    .stat-num { font-size: 24px; }
+    .stat-label { font-size: 10px; letter-spacing: 1px; }
+    .hero-btns { flex-direction: column; align-items: center; width: 100%; }
+    .hero-btns .btn-primary, .hero-btns .btn-secondary { width: 100%; max-width: 280px; justify-content: center; }
+    .dest-actions { flex-direction: column; }
+    .dest-actions .btn-primary, .dest-actions .btn-secondary { width: 100%; justify-content: center; }
+    .ambient-btn { font-size: 11px; padding: 10px 14px; }
+    .section-title { font-size: clamp(24px, 7vw, 36px); }
+    .dest-name { font-size: clamp(28px, 8vw, 40px); }
+    .gif-deco { display: none; }
+    .map-container { margin-top: 32px; }
+    .footer-grid { gap: 24px; }
+    .masonry-grid { margin-top: 28px; }
+    nav { padding: 0 16px; }
+  }
+  @media (max-width: 360px) {
+    .container { padding: 0 12px; }
+    .stats-bar { grid-template-columns: 1fr 1fr; padding: 12px 8px; }
+    .stat-item { padding: 0 8px; }
+    .img-gallery { grid-template-columns: 1fr 1fr; gap: 6px; }
+  }
+  /* Disable custom cursor on touch devices */
+  @media (hover: none) {
+    .cursor-dot, .cursor-ring { display: none; }
+    body { cursor: auto; }
+  }
+
+  /* ── MISC ── */
+  ::selection { background: rgba(255,122,0,0.3); color: var(--white); }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--ocean); }
+  ::-webkit-scrollbar-thumb { background: var(--orange); border-radius: 3px; }
+
+  .divider {
+    width: 60px; height: 3px;
+    background: linear-gradient(90deg, var(--orange), var(--aqua));
+    border-radius: 3px; margin: 16px 0 28px;
+  }
+
+  .dest-actions {
+    display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px;
+  }
+
+  /* ── WISHLIST TOAST ── */
+  .wv-toast {
+    position: fixed; bottom: 90px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--card);
+    border: 1px solid rgba(98,182,203,0.3);
+    color: var(--white);
+    padding: 12px 24px; border-radius: 40px;
+    font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; gap: 10px;
+    z-index: 99996;
+    opacity: 0;
+    transition: all 0.35s var(--transition);
+    pointer-events: none;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+  .wv-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .wv-toast i { color: #ff5c8a; }
+
+  /* ── BOOKING MODAL ── */
+  .booking-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.88);
+    z-index: 99995;
+    display: none;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(12px);
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .booking-overlay.open { display: flex; }
+
+  .booking-modal {
+    background: var(--bg-alt);
+    border: 1px solid rgba(98,182,203,0.15);
+    border-radius: 24px;
+    width: 100%; max-width: 860px;
+    position: relative;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.6);
+    overflow: hidden;
+    animation: modalIn 0.35s var(--transition);
+    margin: auto;
+  }
+
+  /* Step progress bar */
+  .booking-steps {
+    display: flex;
+    background: var(--ocean);
+    border-bottom: 1px solid rgba(98,182,203,0.12);
+    padding: 0 32px;
+  }
+  .booking-step {
+    flex: 1; padding: 18px 0;
+    text-align: center;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: rgba(255,255,255,0.3);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    position: relative;
+    transition: color 0.3s;
+    border-bottom: 2px solid transparent;
+  }
+  .booking-step.active { color: var(--aqua); border-bottom-color: var(--orange); }
+  .booking-step.done { color: rgba(255,255,255,0.55); }
+  .step-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  .booking-step.active .step-num { background: var(--orange); color: var(--white); }
+  .booking-step.done .step-num { background: rgba(98,182,203,0.2); color: var(--aqua); }
+
+  /* Booking header */
+  .booking-header {
+    padding: 28px 32px 0;
+    display: flex; align-items: flex-start; justify-content: space-between;
+  }
+  .booking-dest-info { display: flex; align-items: center; gap: 16px; }
+  .booking-dest-flag { font-size: 36px; }
+  .booking-dest-name {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 22px; font-weight: 900;
+  }
+  .booking-dest-sub {
+    font-size: 13px; color: var(--aqua);
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+  }
+  .booking-close {
+    background: none; border: none; color: rgba(255,255,255,0.5);
+    font-size: 24px; cursor: pointer;
+    transition: color 0.2s, transform 0.2s;
+    padding: 4px;
+    flex-shrink: 0;
+  }
+  .booking-close:hover { color: var(--white); transform: rotate(90deg); }
+
+  /* Body */
+  .booking-body { padding: 28px 32px 32px; }
+
+  /* Step panels */
+  .step-panel { display: none; }
+  .step-panel.active { display: block; animation: stepIn 0.3s var(--transition); }
+  @keyframes stepIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Trip details layout */
+  .booking-grid-2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  }
+
+  /* Form fields */
+  .field-group { margin-bottom: 18px; }
+  .field-label {
+    display: block;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 8px;
+  }
+  .field-input {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(98,182,203,0.2);
+    border-radius: 12px;
+    padding: 13px 16px;
+    color: var(--white);
+    font-family: 'Open Sans', sans-serif;
+    font-size: 15px;
+    transition: border-color 0.2s, background 0.2s;
+    appearance: none;
+  }
+  .field-input:focus {
+    outline: none;
+    border-color: var(--aqua);
+    background: rgba(98,182,203,0.05);
+  }
+  .field-input option { background: var(--ocean); color: var(--white); }
+  .field-input::placeholder { color: rgba(255,255,255,0.25); }
+
+  /* Package cards */
+  .package-cards { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  .package-card {
+    background: rgba(255,255,255,0.04);
+    border: 1.5px solid rgba(98,182,203,0.15);
+    border-radius: 14px;
+    padding: 14px 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: all 0.2s;
+  }
+  .package-card:hover { border-color: rgba(98,182,203,0.4); background: rgba(98,182,203,0.06); }
+  .package-card.selected { border-color: var(--orange); background: rgba(255,122,0,0.08); }
+  .pkg-left { display: flex; align-items: center; gap: 14px; }
+  .pkg-icon { font-size: 22px; }
+  .pkg-name { font-weight: 700; font-size: 14px; font-family: 'Montserrat', sans-serif; }
+  .pkg-desc { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+  .pkg-price { font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 16px; color: var(--orange); }
+  .pkg-price span { font-size: 11px; color: rgba(255,255,255,0.4); font-weight: 400; }
+  .pkg-radio {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 50%; flex-shrink: 0;
+    transition: all 0.2s;
+    margin-left: 12px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .package-card.selected .pkg-radio {
+    border-color: var(--orange);
+    background: var(--orange);
+  }
+  .package-card.selected .pkg-radio::after {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--white);
+    border-radius: 50%;
+  }
+
+  /* Passenger form */
+  .passenger-section { margin-bottom: 24px; }
+  .passenger-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px; font-weight: 700;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 1px; text-transform: uppercase;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .passenger-title i { color: var(--orange); }
+
+  /* Payment tab */
+  .payment-tabs { display: flex; gap: 10px; margin-bottom: 22px; }
+  .pay-tab {
+    flex: 1;
+    background: rgba(255,255,255,0.04);
+    border: 1.5px solid rgba(98,182,203,0.15);
+    border-radius: 12px;
+    padding: 12px 10px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.5px;
+    color: rgba(255,255,255,0.6);
+    transition: all 0.2s;
+  }
+  .pay-tab:hover { border-color: rgba(98,182,203,0.4); }
+  .pay-tab.active { border-color: var(--orange); background: rgba(255,122,0,0.08); color: var(--white); }
+  .pay-tab i { font-size: 16px; }
+
+  /* Card number visual */
+  .card-visual {
+    background: linear-gradient(135deg, var(--sky) 0%, #0B1D26 100%);
+    border: 1px solid rgba(98,182,203,0.15);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    position: relative; overflow: hidden;
+  }
+  .card-visual::before {
+    content: ''; position: absolute;
+    top: -30px; right: -30px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: rgba(98,182,203,0.06);
+  }
+  .card-chip { font-size: 24px; margin-bottom: 12px; display: block; }
+  .card-num-display {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 18px; letter-spacing: 4px;
+    font-weight: 600; margin-bottom: 12px;
+    color: rgba(255,255,255,0.9);
+  }
+  .card-info-row { display: flex; justify-content: space-between; font-size: 11px; color: rgba(255,255,255,0.5); letter-spacing: 1px; }
+  .card-brand { position: absolute; top: 20px; right: 24px; font-size: 28px; }
+
+  /* Order summary */
+  .order-summary {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(98,182,203,0.12);
+    border-radius: 16px;
+    padding: 20px;
+    margin-top: 6px;
+  }
+  .summary-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 16px;
+  }
+  .summary-row {
+    display: flex; justify-content: space-between;
+    font-size: 14px; margin-bottom: 10px;
+    color: rgba(255,255,255,0.7);
+  }
+  .summary-row.total {
+    border-top: 1px solid rgba(255,255,255,0.1);
+    padding-top: 12px; margin-top: 4px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 900; font-size: 18px; color: var(--white);
+  }
+  .summary-row.total .price { color: var(--orange); }
+
+  /* Promo code */
+  .promo-row {
+    display: flex; gap: 10px; margin-bottom: 16px;
+  }
+  .promo-row .field-input { border-radius: 10px; }
+  .promo-btn {
+    background: rgba(98,182,203,0.12);
+    border: 1px solid rgba(98,182,203,0.3);
+    color: var(--aqua);
+    border-radius: 10px;
+    padding: 13px 18px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .promo-btn:hover { background: rgba(98,182,203,0.2); }
+
+  /* Booking footer */
+  .booking-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 32px 28px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    gap: 12px;
+  }
+  .booking-back {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.6);
+    padding: 13px 24px; border-radius: 40px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .booking-back:hover { border-color: rgba(255,255,255,0.5); color: var(--white); }
+  .booking-next {
+    background: var(--orange);
+    border: none;
+    color: var(--white);
+    padding: 13px 32px; border-radius: 40px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: all 0.3s;
+    display: flex; align-items: center; gap: 10px;
+    letter-spacing: 0.5px;
+  }
+  .booking-next:hover { background: #ff9630; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,122,0,0.4); }
+
+  /* Price tag */
+  .price-tag {
+    display: flex; flex-direction: column; align-items: flex-start;
+  }
+  .price-tag-label { font-size: 11px; color: rgba(255,255,255,0.4); letter-spacing: 1px; text-transform: uppercase; }
+  .price-tag-val { font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 20px; color: var(--orange); }
+
+  /* Confirmation screen */
+  .confirm-screen { text-align: center; padding: 20px 0 10px; }
+  .confirm-icon { font-size: 72px; margin-bottom: 16px; animation: bounceIn 0.6s var(--transition); }
+  @keyframes bounceIn {
+    0% { transform: scale(0.5); opacity: 0; }
+    70% { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .confirm-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 28px; font-weight: 900; margin-bottom: 8px;
+  }
+  .confirm-sub { color: rgba(255,255,255,0.6); line-height: 1.7; max-width: 400px; margin: 0 auto 24px; }
+  .confirm-code {
+    background: rgba(255,122,0,0.1);
+    border: 1px solid rgba(255,122,0,0.3);
+    border-radius: 12px;
+    padding: 14px 24px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 20px; font-weight: 900; letter-spacing: 4px;
+    color: var(--orange);
+    display: inline-block; margin-bottom: 24px;
+  }
+  .confirm-details {
+    display: flex; justify-content: center; gap: 32px;
+    flex-wrap: wrap; margin-bottom: 24px;
+  }
+  .confirm-detail { text-align: center; }
+  .confirm-detail-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.4); }
+  .confirm-detail-val { font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 15px; margin-top: 4px; }
+
+  /* Booking modal responsive */
+  @media (max-width: 640px) {
+    .booking-modal { border-radius: 20px; }
+    .booking-steps { padding: 0 16px; }
+    .booking-step { font-size: 0; padding: 14px 8px; }
+    .booking-step .step-num { font-size: 11px; }
+    .booking-header { padding: 20px 20px 0; }
+    .booking-body { padding: 20px 20px 24px; }
+    .booking-footer { padding: 16px 20px 22px; flex-wrap: wrap; }
+    .booking-grid-2 { grid-template-columns: 1fr; gap: 0; }
+    .payment-tabs { flex-direction: column; }
+    .price-tag { display: none; }
+    .booking-next { flex: 1; justify-content: center; }
+    .card-num-display { font-size: 14px; letter-spacing: 2px; }
+    .confirm-details { gap: 20px; }
+    .pkg-desc { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CUSTOM CURSOR -->
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- PROGRESS BAR -->
+<div id="progress-bar"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-globe">🌍</div>
+  <div class="loader-text">Loading Your World</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a href="#" class="nav-logo">World<span>Voyage</span></a>
+  <ul class="nav-links">
+    <li><a href="#bali">Bali</a></li>
+    <li><a href="#japan">Japan</a></li>
+    <li><a href="#paris">Paris</a></li>
+    <li><a href="#switzerland">Switzerland</a></li>
+    <li><a href="#world-map">Map</a></li>
+    <li><a href="#gallery">Gallery</a></li>
+    <li><a href="#contact" class="nav-cta">Contact Us</a></li>
+  </ul>
+  <div class="hamburger" id="hamburger">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#bali">🌴 Bali</a>
+  <a href="#japan">🗾 Japan</a>
+  <a href="#paris">🗼 Paris</a>
+  <a href="#switzerland">🏔️ Switzerland</a>
+  <a href="#world-map">🗺️ World Map</a>
+  <a href="#gallery">📸 Gallery</a>
+  <a href="#contact">✉️ Contact</a>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-video-bg">
+    <div class="particles" id="particles"></div>
+  </div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div class="hero-badge">✈️ Virtual Travel Experience 2025</div>
+    <h1 class="hero-title">
+      <span class="line1">Explore The</span>
+      <span class="line2">World</span>
+    </h1>
+    <p class="hero-subtitle">
+      Experience iconic destinations through immersive multimedia — videos, sounds, galleries, and stories that bring the world to your screen.
+    </p>
+    <div class="hero-btns">
+      <a href="#bali" class="btn-primary">
+        <i class="fas fa-compass"></i> Start Exploring
+      </a>
+      <a href="#world-map" class="btn-secondary">
+        <i class="fas fa-map"></i> View World Map
+      </a>
+    </div>
+  </div>
+  <div class="scroll-indicator">
+    <div class="scroll-mouse"><div class="scroll-wheel"></div></div>
+    Scroll Down
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar reveal">
+  <div class="stat-item">
+    <div class="stat-num" data-target="195">0</div>
+    <div class="stat-label">Countries</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num" data-target="1200">0</div>
+    <div class="stat-label">Destinations</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num" data-target="4">0</div>
+    <div class="stat-label">Featured Regions</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num" data-target="50">0</div>
+    <div class="stat-label">Travel Stories</div>
+  </div>
+</div>
+
+<!-- ════════════════════ BALI ════════════════════ -->
+<div class="destination-section" id="bali" data-country="BALI">
+  <div class="container">
+    <div class="dest-grid reveal">
+      <div class="dest-media">
+        <img class="dest-img-main" 
+          src="https://images.unsplash.com/photo-1555400038-63f5ba517a47?w=800&q=80" 
+          alt="Bali Rice Terraces">
+        <img class="dest-img-thumb"
+          src="https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=300&q=80"
+          alt="Bali Temple">
+        <div class="dest-badge">⭐ #1 Trending</div>
+      </div>
+      <div class="dest-info">
+        <span class="dest-flag">🌴</span>
+        <div class="section-tag">Indonesia</div>
+        <h2 class="dest-name">Bali</h2>
+        <p class="dest-tagline">"Island of the Gods"</p>
+        <div class="divider"></div>
+        <p class="dest-desc">Bali enchants with its lush rice terraces, ancient temples, and vibrant ceremonies. From the sacred Tanah Lot sea temple to the spiritual highland retreat of Ubud, this Indonesian gem offers an unparalleled blend of nature, culture, and serenity.</p>
+        <div class="dest-highlights">
+          <div class="highlight"><i class="fas fa-landmark"></i> Tanah Lot Temple — iconic sea-cliff shrine</div>
+          <div class="highlight"><i class="fas fa-mountain"></i> Tegallalang Rice Terraces — UNESCO landscape</div>
+          <div class="highlight"><i class="fas fa-umbrella-beach"></i> Seminyak Beach — sunset & surf paradise</div>
+          <div class="highlight"><i class="fas fa-spa"></i> Ubud Wellness — world-class retreat center</div>
+        </div>
+
+        <!-- Image Gallery -->
+        <div class="img-gallery">
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1555400038-63f5ba517a47?w=1200','Bali Rice Terraces')">
+            <img src="https://images.unsplash.com/photo-1555400038-63f5ba517a47?w=300&q=70" alt="Bali">
+          </div>
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=1200','Bali Temple')">
+            <img src="https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=300&q=70" alt="Temple">
+          </div>
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?w=1200','Bali Beach')">
+            <img src="https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?w=300&q=70" alt="Beach">
+          </div>
+        </div>
+
+        <!-- Video -->
+        <div class="dest-video">
+          <div class="video-label"><i class="fas fa-play-circle"></i> Travel Video</div>
+          <iframe src="https://www.youtube.com/embed/LBYMo8b6guc?si=sample" 
+            allow="autoplay; encrypted-media" allowfullscreen loading="lazy"></iframe>
+        </div>
+
+        <!-- Ambient Sound -->
+        <div class="ambient-section">
+          <button class="ambient-btn" onclick="toggleAudio(this,'ocean')">
+            <i class="fas fa-water"></i> Ocean Waves
+            <span class="sound-wave"><span></span><span></span><span></span><span></span><span></span></span>
+          </button>
+          <button class="ambient-btn" onclick="toggleAudio(this,'jungle')">
+            <i class="fas fa-leaf"></i> Jungle Rain
+            <span class="sound-wave"><span></span><span></span><span></span><span></span><span></span></span>
+          </button>
+        </div>
+
+        <!-- GIF deco -->
+        <div class="gif-deco">
+          <img src="https://media.giphy.com/media/3o7TKEP6YngkCKFofC/giphy.gif" alt="plane">
+          <img src="https://media.giphy.com/media/gFE4DQkAeODUI/giphy.gif" alt="waves">
+        </div>
+
+        <div class="dest-actions">
+          <a href="#" class="btn-primary" onclick="openBooking('🌴','Bali, Indonesia','Island of the Gods','bali');return false;"><i class="fas fa-plane"></i> Book Now</a>
+          <a href="#" class="btn-secondary" id="save-bali" onclick="toggleWishlist(this,'Bali');return false;"><i class="fas fa-heart"></i> Save</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ JAPAN ════════════════════ -->
+<div class="destination-section" id="japan" data-country="JAPAN">
+  <div class="container">
+    <div class="dest-grid reverse reveal">
+      <div class="dest-media">
+        <img class="dest-img-main"
+          src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800&q=80"
+          alt="Japan Mount Fuji">
+        <img class="dest-img-thumb"
+          src="https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=300&q=80"
+          alt="Japan Cherry Blossom">
+        <div class="dest-badge">🌸 Cherry Season</div>
+      </div>
+      <div class="dest-info">
+        <span class="dest-flag">🗾</span>
+        <div class="section-tag">East Asia</div>
+        <h2 class="dest-name">Japan</h2>
+        <p class="dest-tagline">"Land of the Rising Sun"</p>
+        <div class="divider"></div>
+        <p class="dest-desc">Japan is a mesmerizing fusion of ancient tradition and cutting-edge modernity. Wander through bamboo groves in Kyoto, witness the majestic Mount Fuji at dawn, and lose yourself in the neon-lit streets of Tokyo — a journey that transcends time itself.</p>
+        <div class="dest-highlights">
+          <div class="highlight"><i class="fas fa-mountain"></i> Mount Fuji — sacred volcano & national symbol</div>
+          <div class="highlight"><i class="fas fa-torii-gate"></i> Fushimi Inari — 10,000 vermillion torii gates</div>
+          <div class="highlight"><i class="fas fa-tree"></i> Arashiyama Bamboo Grove — ethereal forest walk</div>
+          <div class="highlight"><i class="fas fa-city"></i> Tokyo Shibuya — world's busiest intersection</div>
+        </div>
+
+        <div class="img-gallery">
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=1200','Mount Fuji')">
+            <img src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=300&q=70" alt="Fuji">
+          </div>
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=1200','Cherry Blossom')">
+            <img src="https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=300&q=70" alt="Sakura">
+          </div>
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1492571350019-22de08371fd3?w=1200','Torii Gate')">
+            <img src="https://images.unsplash.com/photo-1492571350019-22de08371fd3?w=300&q=70" alt="Torii">
+          </div>
+        </div>
+
+        <div class="dest-video">
+          <div class="video-label"><i class="fas fa-play-circle"></i> Travel Video</div>
+          <iframe src="https://www.youtube.com/embed/2FqN2sKVb98?si=sample"
+            allow="autoplay; encrypted-media" allowfullscreen loading="lazy"></iframe>
+        </div>
+
+        <div class="ambient-section">
+          <button class="ambient-btn" onclick="toggleAudio(this,'city')">
+            <i class="fas fa-city"></i> City Ambience
+            <span class="sound-wave"><span></span><span></span><span></span><span></span><span></span></span>
+          </button>
+          <button class="ambient-btn" onclick="toggleAudio(this,'nature')">
+            <i class="fas fa-wind"></i> Nature Sounds
+            <span class="sound-wave"><span></span><span></span><span></span><span></span><span></span></span>
+          </button>
+        </div>
+
+        <div class="gif-deco">
+          <img src="https://media.giphy.com/media/l41lI4bYmcsPJX9Go/giphy.gif" alt="sakura">
+          <img src="https://media.giphy.com/media/3o7TKWzRShjaQxMGmk/giphy.gif" alt="train">
+        </div>
+
+        <div class="dest-actions">
+          <a href="#" class="btn-primary" onclick="openBooking('🗾','Japan','Land of the Rising Sun','japan');return false;"><i class="fas fa-plane"></i> Book Now</a>
+          <a href="#" class="btn-secondary" id="save-japan" onclick="toggleWishlist(this,'Japan');return false;"><i class="fas fa-heart"></i> Save</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ PARIS ════════════════════ -->
+<div class="destination-section" id="paris" data-country="PARIS">
+  <div class="container">
+    <div class="dest-grid reveal">
+      <div class="dest-media">
+        <img class="dest-img-main"
+          src="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=800&q=80"
+          alt="Paris Eiffel Tower">
+        <img class="dest-img-thumb"
+          src="https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=300&q=80"
+          alt="Paris Street">
+        <div class="dest-badge">💛 Most Romantic</div>
+      </div>
+      <div class="dest-info">
+        <span class="dest-flag">🗼</span>
+        <div class="section-tag">Western Europe</div>
+        <h2 class="dest-name">Paris</h2>
+        <p class="dest-tagline">"City of Light & Love"</p>
+        <div class="divider"></div>
+        <p class="dest-desc">Paris is the world's eternal muse — where art, fashion, cuisine, and romance collide in breathtaking harmony. From the iconic silhouette of the Eiffel Tower sparkling at night to the masterpieces of the Louvre, every corner of Paris tells an unforgettable story.</p>
+        <div class="dest-highlights">
+          <div class="highlight"><i class="fas fa-broadcast-tower"></i> Eiffel Tower — iron marvel at golden hour</div>
+          <div class="highlight"><i class="fas fa-palette"></i> The Louvre — home of the Mona Lisa</div>
+          <div class="highlight"><i class="fas fa-church"></i> Notre-Dame — gothic cathedral reborn</div>
+          <div class="highlight"><i class="fas fa-utensils"></i> Montmartre cafés — authentic Parisian life</div>
+        </div>
+
+        <div class="img-gallery">
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=1200','Eiffel Tower')">
+            <img src="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=300&q=70" alt="Eiffel">
+          </div>
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=1200','Paris Streets')">
+            <img src="https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=300&q=70" alt="Paris">
+          </div>
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=1200','Louvre Museum')">
+            <img src="https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=300&q=70" alt="Louvre">
+          </div>
+        </div>
+
+        <div class="dest-video">
+          <div class="video-label"><i class="fas fa-play-circle"></i> Travel Video</div>
+          <iframe src="https://www.youtube.com/embed/vKxlN8GTHF4?si=sample"
+            allow="autoplay; encrypted-media" allowfullscreen loading="lazy"></iframe>
+        </div>
+
+        <div class="ambient-section">
+          <button class="ambient-btn" onclick="toggleAudio(this,'cafe')">
+            <i class="fas fa-coffee"></i> Café du Paris
+            <span class="sound-wave"><span></span><span></span><span></span><span></span><span></span></span>
+          </button>
+          <button class="ambient-btn" onclick="toggleAudio(this,'rain')">
+            <i class="fas fa-cloud-rain"></i> Parisian Rain
+            <span class="sound-wave"><span></span><span></span><span></span><span></span><span></span></span>
+          </button>
+        </div>
+
+        <div class="gif-deco">
+          <img src="https://media.giphy.com/media/xT9IgqFoWz1bGlxKiA/giphy.gif" alt="paris lights">
+          <img src="https://media.giphy.com/media/3o7TKwxYkeW0ZvTqsU/giphy.gif" alt="hearts">
+        </div>
+
+        <div class="dest-actions">
+          <a href="#" class="btn-primary" onclick="openBooking('🗼','Paris, France','City of Light &amp; Love','paris');return false;"><i class="fas fa-plane"></i> Book Now</a>
+          <a href="#" class="btn-secondary" id="save-paris" onclick="toggleWishlist(this,'Paris');return false;"><i class="fas fa-heart"></i> Save</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ SWITZERLAND ════════════════════ -->
+<div class="destination-section" id="switzerland" data-country="SWISS">
+  <div class="container">
+    <div class="dest-grid reverse reveal">
+      <div class="dest-media">
+        <img class="dest-img-main"
+          src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80"
+          alt="Swiss Alps">
+        <img class="dest-img-thumb"
+          src="https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=300&q=80"
+          alt="Swiss Village">
+        <div class="dest-badge">❄️ Alpine Wonder</div>
+      </div>
+      <div class="dest-info">
+        <span class="dest-flag">🏔️</span>
+        <div class="section-tag">Central Europe</div>
+        <h2 class="dest-name">Switzerland</h2>
+        <p class="dest-tagline">"Rooftop of Europe"</p>
+        <div class="divider"></div>
+        <p class="dest-desc">Switzerland is a storybook come to life — where emerald lakes mirror snow-capped peaks, chocolate-box villages dot flower-covered meadows, and precision engineering meets raw natural grandeur. The Swiss Alps offer some of the most breathtaking scenery on Earth.</p>
+        <div class="dest-highlights">
+          <div class="highlight"><i class="fas fa-mountain"></i> The Matterhorn — Europe's most iconic peak</div>
+          <div class="highlight"><i class="fas fa-train"></i> Glacier Express — world's most scenic railway</div>
+          <div class="highlight"><i class="fas fa-water"></i> Lake Geneva — crystalline alpine wonder</div>
+          <div class="highlight"><i class="fas fa-skiing"></i> Zermatt — legendary ski resort village</div>
+        </div>
+
+        <div class="img-gallery">
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200','Swiss Alps')">
+            <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=300&q=70" alt="Alps">
+          </div>
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=1200','Swiss Village')">
+            <img src="https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=300&q=70" alt="Village">
+          </div>
+          <div class="gallery-item" onclick="openModal('https://images.unsplash.com/photo-1470770903676-69b98201ea1c?w=1200','Swiss Lake')">
+            <img src="https://images.unsplash.com/photo-1470770903676-69b98201ea1c?w=300&q=70" alt="Lake">
+          </div>
+        </div>
+
+        <div class="dest-video">
+          <div class="video-label"><i class="fas fa-play-circle"></i> Travel Video</div>
+          <iframe src="https://www.youtube.com/embed/CiHFe0Hm1ao?si=sample"
+            allow="autoplay; encrypted-media" allowfullscreen loading="lazy"></iframe>
+        </div>
+
+        <div class="ambient-section">
+          <button class="ambient-btn" onclick="toggleAudio(this,'mountain')">
+            <i class="fas fa-mountain"></i> Alpine Wind
+            <span class="sound-wave"><span></span><span></span><span></span><span></span><span></span></span>
+          </button>
+          <button class="ambient-btn" onclick="toggleAudio(this,'snow')">
+            <i class="fas fa-snowflake"></i> Winter Forest
+            <span class="sound-wave"><span></span><span></span><span></span><span></span><span></span></span>
+          </button>
+        </div>
+
+        <div class="gif-deco">
+          <img src="https://media.giphy.com/media/3oEdv5e5V5eqOrbkKI/giphy.gif" alt="snow">
+          <img src="https://media.giphy.com/media/xTiTnqUxyWbsAXq7Ju/giphy.gif" alt="clouds">
+        </div>
+
+        <div class="dest-actions">
+          <a href="#" class="btn-primary" onclick="openBooking('🏔️','Switzerland','Rooftop of Europe','switzerland');return false;"><i class="fas fa-plane"></i> Book Now</a>
+          <a href="#" class="btn-secondary" id="save-switzerland" onclick="toggleWishlist(this,'Switzerland');return false;"><i class="fas fa-heart"></i> Save</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ WORLD MAP ════════════════════ -->
+<section id="world-map">
+  <div class="container">
+    <div style="text-align:center" class="reveal">
+      <div class="section-tag">Interactive</div>
+      <h2 class="section-title">World <em>Explorer</em> Map</h2>
+      <p style="color:rgba(255,255,255,0.6);margin-top:16px;max-width:500px;margin-left:auto;margin-right:auto">
+        Click any destination pin to explore that region's highlights and journey through our multimedia showcase.
+      </p>
+    </div>
+    <div class="map-container reveal">
+      <!-- SVG World Map (simplified) -->
+      <svg class="world-map-svg" viewBox="0 0 1010 560" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="mapGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#1B4965"/>
+            <stop offset="100%" style="stop-color:#163847"/>
+          </linearGradient>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <rect width="1010" height="560" fill="#0B1D26" rx="16"/>
+        <!-- Ocean pattern -->
+        <rect width="1010" height="560" fill="url(#mapGrad)" opacity="0.4" rx="16"/>
+
+        <!-- Simplified continent shapes -->
+        <!-- North America -->
+        <path d="M80,80 Q120,60 180,70 Q240,75 260,120 Q270,160 250,200 Q230,240 200,260 Q170,275 140,270 Q110,265 90,240 Q65,210 70,170 Q72,130 80,80Z" fill="#163847" stroke="rgba(98,182,203,0.4)" stroke-width="1.5"/>
+        <!-- South America -->
+        <path d="M200,290 Q240,280 270,310 Q295,340 290,390 Q285,440 260,470 Q235,495 205,490 Q175,485 160,455 Q145,420 150,375 Q158,330 175,305Z" fill="#163847" stroke="rgba(98,182,203,0.4)" stroke-width="1.5"/>
+        <!-- Europe -->
+        <path d="M440,80 Q480,70 510,85 Q535,95 540,120 Q545,145 525,160 Q505,175 480,170 Q455,165 440,145 Q428,125 430,100Z" fill="#163847" stroke="rgba(98,182,203,0.4)" stroke-width="1.5"/>
+        <!-- Africa -->
+        <path d="M440,180 Q480,165 510,180 Q545,200 555,250 Q565,300 550,360 Q535,410 505,440 Q475,465 445,455 Q415,445 400,410 Q385,370 390,310 Q395,250 410,210Z" fill="#163847" stroke="rgba(98,182,203,0.4)" stroke-width="1.5"/>
+        <!-- Asia -->
+        <path d="M540,70 Q620,55 720,65 Q810,75 860,110 Q890,135 880,180 Q870,215 830,240 Q780,265 720,270 Q660,272 610,250 Q565,228 545,195 Q525,160 530,120Z" fill="#163847" stroke="rgba(98,182,203,0.4)" stroke-width="1.5"/>
+        <!-- Southeast Asia (Bali area) -->
+        <path d="M760,265 Q800,255 820,270 Q835,285 820,300 Q805,315 780,310 Q755,305 748,288Z" fill="#1e4a5e" stroke="rgba(255,122,0,0.5)" stroke-width="1.5"/>
+        <!-- Japan -->
+        <ellipse cx="850" cy="170" rx="22" ry="35" fill="#1e4a5e" stroke="rgba(255,122,0,0.5)" stroke-width="1.5" transform="rotate(-15,850,170)"/>
+        <!-- Australia -->
+        <path d="M800,360 Q850,345 890,360 Q930,380 940,420 Q948,455 925,480 Q900,502 865,500 Q830,498 808,475 Q785,450 785,410 Q787,378 800,360Z" fill="#163847" stroke="rgba(98,182,203,0.4)" stroke-width="1.5"/>
+        <!-- Greenland -->
+        <ellipse cx="230" cy="55" rx="60" ry="35" fill="#163847" stroke="rgba(98,182,203,0.25)" stroke-width="1"/>
+
+        <!-- Grid lines (latitude/longitude) -->
+        <line x1="0" y1="280" x2="1010" y2="280" stroke="rgba(98,182,203,0.08)" stroke-width="1"/>
+        <line x1="505" y1="0" x2="505" y2="560" stroke="rgba(98,182,203,0.08)" stroke-width="1"/>
+        <line x1="0" y1="140" x2="1010" y2="140" stroke="rgba(98,182,203,0.05)" stroke-width="0.5" stroke-dasharray="4,8"/>
+        <line x1="0" y1="420" x2="1010" y2="420" stroke="rgba(98,182,203,0.05)" stroke-width="0.5" stroke-dasharray="4,8"/>
+
+        <!-- Map border glow -->
+        <rect width="1010" height="560" fill="none" stroke="rgba(98,182,203,0.2)" stroke-width="2" rx="16"/>
+      </svg>
+
+      <!-- Map Pins -->
+      <div class="map-pin" style="left:78%;top:55%;" onclick="scrollTo('#bali')" title="Bali">
+        <div class="pin-label"><span class="pin-flag">🌴</span>Bali</div>
+        <div class="pin-stem"></div>
+        <div class="pin-dot"></div>
+      </div>
+      <div class="map-pin" style="left:84%;top:29%;" onclick="scrollTo('#japan')" title="Japan">
+        <div class="pin-label"><span class="pin-flag">🗾</span>Japan</div>
+        <div class="pin-stem"></div>
+        <div class="pin-dot"></div>
+      </div>
+      <div class="map-pin" style="left:47%;top:18%;" onclick="scrollTo('#paris')" title="Paris">
+        <div class="pin-label"><span class="pin-flag">🗼</span>Paris</div>
+        <div class="pin-stem"></div>
+        <div class="pin-dot"></div>
+      </div>
+      <div class="map-pin" style="left:50%;top:22%;" onclick="scrollTo('#switzerland')" title="Switzerland">
+        <div class="pin-label"><span class="pin-flag">🏔️</span>Switzerland</div>
+        <div class="pin-stem"></div>
+        <div class="pin-dot"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════ GALLERY ════════════════════ -->
+<section id="gallery" style="background:var(--bg-alt)">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-tag">Visual Stories</div>
+      <h2 class="section-title">World <em>Gallery</em></h2>
+      <p style="color:rgba(255,255,255,0.6);margin-top:12px;max-width:480px">
+        A curated visual journey across our most captivating travel destinations around the globe.
+      </p>
+    </div>
+    <div class="masonry-grid reveal">
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?w=1200','Bali Shoreline')">
+        <img src="https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?w=500&q=75" alt="Bali Shoreline" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Bali, Indonesia</div></div>
+      </div>
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=1200','Mount Fuji')">
+        <img src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=500&q=75" alt="Fuji" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Mt. Fuji, Japan</div></div>
+      </div>
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=1200','Eiffel Tower')">
+        <img src="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=500&q=75" alt="Eiffel" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Paris, France</div></div>
+      </div>
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200','Swiss Alps')">
+        <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=500&q=75" alt="Alps" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Swiss Alps</div></div>
+      </div>
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=1200','Cherry Blossoms')">
+        <img src="https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=500&q=75" alt="Sakura" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Kyoto, Japan</div></div>
+      </div>
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1555400038-63f5ba517a47?w=1200','Rice Terraces')">
+        <img src="https://images.unsplash.com/photo-1555400038-63f5ba517a47?w=500&q=75" alt="Bali Rice" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Tegallalang, Bali</div></div>
+      </div>
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=1200','Paris Night')">
+        <img src="https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=500&q=75" alt="Paris Night" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Paris by Night</div></div>
+      </div>
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=1200','Swiss Village')">
+        <img src="https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=500&q=75" alt="Swiss Village" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Grindelwald, Swiss</div></div>
+      </div>
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=1200','Bali Temple')">
+        <img src="https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=500&q=75" alt="Temple" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Temple, Bali</div></div>
+      </div>
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1492571350019-22de08371fd3?w=1200','Torii Gates')">
+        <img src="https://images.unsplash.com/photo-1492571350019-22de08371fd3?w=500&q=75" alt="Torii" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Fushimi Inari, Japan</div></div>
+      </div>
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1470770903676-69b98201ea1c?w=1200','Alpine Lake')">
+        <img src="https://images.unsplash.com/photo-1470770903676-69b98201ea1c?w=500&q=75" alt="Lake" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Lake Brienz, Swiss</div></div>
+      </div>
+      <div class="masonry-item" onclick="openModal('https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=1200','Louvre Night')">
+        <img src="https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=500&q=75" alt="Louvre" loading="lazy">
+        <div class="masonry-overlay"><div class="masonry-title"><i class="fas fa-map-marker-alt"></i>Louvre, Paris</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════ FOOTER ════════════════════ -->
+<footer id="contact">
+  <div class="footer-bg"></div>
+  <div class="footer-stars" id="footerStars"></div>
+  <div class="container footer-inner">
+    <div class="footer-grid reveal">
+      <div class="footer-logo-section">
+        <a href="#" class="nav-logo">World<span>Voyage</span></a>
+        <p class="footer-desc">Your passport to the world's most breathtaking destinations. We craft immersive travel experiences that inspire, inform, and ignite your wanderlust.</p>
+        <div class="social-links">
+          <a href="#" class="social-link"><i class="fab fa-instagram"></i></a>
+          <a href="#" class="social-link"><i class="fab fa-youtube"></i></a>
+          <a href="#" class="social-link"><i class="fab fa-twitter"></i></a>
+          <a href="#" class="social-link"><i class="fab fa-tiktok"></i></a>
+          <a href="#" class="social-link"><i class="fab fa-pinterest"></i></a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Destinations</h4>
+        <ul>
+          <li><a href="#bali">🌴 Bali, Indonesia</a></li>
+          <li><a href="#japan">🗾 Japan</a></li>
+          <li><a href="#paris">🗼 Paris, France</a></li>
+          <li><a href="#switzerland">🏔️ Switzerland</a></li>
+          <li><a href="#">🌏 More Coming...</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="#gallery">Photo Gallery</a></li>
+          <li><a href="#world-map">World Map</a></li>
+          <li><a href="#">Travel Stories</a></li>
+          <li><a href="#">Video Tours</a></li>
+          <li><a href="#">Travel Guides</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <div class="contact-info">
+          <div class="contact-item"><i class="fas fa-envelope"></i>hello@worldvoyage.co</div>
+          <div class="contact-item"><i class="fas fa-phone"></i>+1 (555) 000-WORLD</div>
+          <div class="contact-item"><i class="fas fa-map-marker-alt"></i>Worldwide · Remote First</div>
+          <div class="contact-item"><i class="fas fa-clock"></i>24/7 Support Available</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 <span>WorldVoyage</span>. Crafted with ❤️ for wanderers worldwide.</p>
+      <p style="display:flex;gap:20px;flex-wrap:wrap">
+        <a href="#" style="color:rgba(255,255,255,0.35);text-decoration:none;font-size:13px;transition:color 0.2s" onmouseover="this.style.color='var(--orange)'" onmouseout="this.style.color='rgba(255,255,255,0.35)'">Privacy Policy</a>
+        <a href="#" style="color:rgba(255,255,255,0.35);text-decoration:none;font-size:13px;transition:color 0.2s" onmouseover="this.style.color='var(--orange)'" onmouseout="this.style.color='rgba(255,255,255,0.35)'">Terms of Service</a>
+        <a href="#" style="color:rgba(255,255,255,0.35);text-decoration:none;font-size:13px;transition:color 0.2s" onmouseover="this.style.color='var(--orange)'" onmouseout="this.style.color='rgba(255,255,255,0.35)'">Sitemap</a>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<!-- WISHLIST TOAST -->
+<div class="wv-toast" id="wishlistToast">
+  <i class="fas fa-heart"></i> <span id="wishlistMsg">Added to Wishlist!</span>
+</div>
+
+<!-- BOOKING MODAL -->
+<div class="booking-overlay" id="bookingOverlay">
+  <div class="booking-modal" id="bookingModal">
+
+    <!-- Step progress -->
+    <div class="booking-steps">
+      <div class="booking-step active" id="bs1"><span class="step-num">1</span><span class="step-text">Trip Details</span></div>
+      <div class="booking-step" id="bs2"><span class="step-num">2</span><span class="step-text">Passengers</span></div>
+      <div class="booking-step" id="bs3"><span class="step-num">3</span><span class="step-text">Payment</span></div>
+      <div class="booking-step" id="bs4"><span class="step-num">4</span><span class="step-text">Confirm</span></div>
+    </div>
+
+    <!-- Header -->
+    <div class="booking-header">
+      <div class="booking-dest-info">
+        <div class="booking-dest-flag" id="bkFlag">🌴</div>
+        <div>
+          <div class="booking-dest-name" id="bkName">Bali, Indonesia</div>
+          <div class="booking-dest-sub" id="bkTagline">"Island of the Gods"</div>
+        </div>
+      </div>
+      <button class="booking-close" onclick="closeBooking()"><i class="fas fa-times"></i></button>
+    </div>
+
+    <!-- Body -->
+    <div class="booking-body">
+
+      <!-- STEP 1: Trip Details -->
+      <div class="step-panel active" id="panel1">
+        <div class="booking-grid-2">
+          <div class="field-group">
+            <label class="field-label"><i class="fas fa-calendar-alt"></i> Departure Date</label>
+            <input type="date" class="field-input" id="departDate">
+          </div>
+          <div class="field-group">
+            <label class="field-label"><i class="fas fa-calendar-check"></i> Return Date</label>
+            <input type="date" class="field-input" id="returnDate">
+          </div>
+          <div class="field-group">
+            <label class="field-label"><i class="fas fa-user-friends"></i> Adults</label>
+            <select class="field-input" id="adults">
+              <option value="1">1 Adult</option>
+              <option value="2" selected>2 Adults</option>
+              <option value="3">3 Adults</option>
+              <option value="4">4 Adults</option>
+              <option value="5">5+ Adults</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label"><i class="fas fa-child"></i> Children</label>
+            <select class="field-input" id="children">
+              <option value="0" selected>No Children</option>
+              <option value="1">1 Child</option>
+              <option value="2">2 Children</option>
+              <option value="3">3 Children</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-top:8px">
+          <label class="field-label"><i class="fas fa-suitcase"></i> Choose Package</label>
+          <div class="package-cards">
+            <div class="package-card selected" onclick="selectPkg(this,'essential','1,299')" data-price="1299">
+              <div class="pkg-left">
+                <div class="pkg-icon">🏖️</div>
+                <div>
+                  <div class="pkg-name">Essential</div>
+                  <div class="pkg-desc">Flights + 3★ Hotel + Airport Transfer</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:0">
+                <div>
+                  <div class="pkg-price">$1,299 <span>/ person</span></div>
+                </div>
+                <div class="pkg-radio"></div>
+              </div>
+            </div>
+            <div class="package-card" onclick="selectPkg(this,'comfort','1,899')" data-price="1899">
+              <div class="pkg-left">
+                <div class="pkg-icon">🌟</div>
+                <div>
+                  <div class="pkg-name">Comfort</div>
+                  <div class="pkg-desc">Flights + 4★ Hotel + Tours + Meals</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:0">
+                <div>
+                  <div class="pkg-price">$1,899 <span>/ person</span></div>
+                </div>
+                <div class="pkg-radio"></div>
+              </div>
+            </div>
+            <div class="package-card" onclick="selectPkg(this,'luxury','3,499')" data-price="3499">
+              <div class="pkg-left">
+                <div class="pkg-icon">👑</div>
+                <div>
+                  <div class="pkg-name">Luxury</div>
+                  <div class="pkg-desc">Business Class + 5★ Resort + Private Tours</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:0">
+                <div>
+                  <div class="pkg-price">$3,499 <span>/ person</span></div>
+                </div>
+                <div class="pkg-radio"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Passengers -->
+      <div class="step-panel" id="panel2">
+        <div class="passenger-section">
+          <div class="passenger-title"><i class="fas fa-user"></i> Passenger 1 (Lead)</div>
+          <div class="booking-grid-2">
+            <div class="field-group">
+              <label class="field-label">First Name</label>
+              <input type="text" class="field-input" placeholder="e.g. John" id="p1fname">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Last Name</label>
+              <input type="text" class="field-input" placeholder="e.g. Doe" id="p1lname">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Nationality</label>
+              <select class="field-input" id="p1nat">
+                <option>Indonesian</option>
+                <option>American</option>
+                <option>British</option>
+                <option>Australian</option>
+                <option>Japanese</option>
+                <option>French</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Passport Number</label>
+              <input type="text" class="field-input" placeholder="e.g. A1234567" id="p1pass">
+            </div>
+          </div>
+        </div>
+        <div class="passenger-section">
+          <div class="passenger-title"><i class="fas fa-envelope"></i> Contact Information</div>
+          <div class="booking-grid-2">
+            <div class="field-group">
+              <label class="field-label">Email Address</label>
+              <input type="email" class="field-input" placeholder="you@email.com" id="p1email">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Phone Number</label>
+              <input type="tel" class="field-input" placeholder="+62 xxx xxxx xxxx" id="p1phone">
+            </div>
+          </div>
+        </div>
+        <div style="background:rgba(98,182,203,0.07);border:1px solid rgba(98,182,203,0.15);border-radius:12px;padding:14px 18px;font-size:13px;color:rgba(255,255,255,0.6);display:flex;align-items:center;gap:12px;">
+          <i class="fas fa-shield-alt" style="color:var(--aqua);font-size:18px;flex-shrink:0"></i>
+          Your data is encrypted and protected. We never share your information with third parties.
+        </div>
+      </div>
+
+      <!-- STEP 3: Payment -->
+      <div class="step-panel" id="panel3">
+        <div class="payment-tabs">
+          <div class="pay-tab active" onclick="setPayTab(this,'card')" id="tabCard">
+            <i class="fas fa-credit-card"></i> Credit Card
+          </div>
+          <div class="pay-tab" onclick="setPayTab(this,'bca')" id="tabBca">
+            <i class="fas fa-university"></i> Bank Transfer
+          </div>
+          <div class="pay-tab" onclick="setPayTab(this,'gopay')" id="tabGopay">
+            <i class="fas fa-wallet"></i> GoPay / OVO
+          </div>
+        </div>
+
+        <!-- Card section -->
+        <div id="payCard">
+          <div class="card-visual">
+            <span class="card-chip">💳</span>
+            <div class="card-num-display" id="cardNumDisplay">•••• •••• •••• ••••</div>
+            <div class="card-info-row">
+              <div><div style="font-size:9px;margin-bottom:2px;opacity:0.5">CARD HOLDER</div><div id="cardHolderDisplay">YOUR NAME</div></div>
+              <div><div style="font-size:9px;margin-bottom:2px;opacity:0.5">EXPIRES</div><div id="cardExpDisplay">MM/YY</div></div>
+            </div>
+            <div class="card-brand" id="cardBrand">💳</div>
+          </div>
+          <div class="booking-grid-2">
+            <div class="field-group" style="grid-column:1/-1">
+              <label class="field-label">Card Number</label>
+              <input type="text" class="field-input" placeholder="1234 5678 9012 3456" id="cardNum" maxlength="19" oninput="formatCard(this)" onchange="updateCardDisplay()">
+            </div>
+            <div class="field-group" style="grid-column:1/-1">
+              <label class="field-label">Cardholder Name</label>
+              <input type="text" class="field-input" placeholder="Name on card" id="cardName" oninput="updateCardHolder(this)">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Expiry Date</label>
+              <input type="text" class="field-input" placeholder="MM / YY" id="cardExp" maxlength="7" oninput="formatExp(this)">
+            </div>
+            <div class="field-group">
+              <label class="field-label">CVV</label>
+              <input type="password" class="field-input" placeholder="•••" maxlength="4" id="cardCvv">
+            </div>
+          </div>
+        </div>
+
+        <!-- Bank Transfer section -->
+        <div id="payBank" style="display:none">
+          <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(98,182,203,0.15);border-radius:16px;padding:24px;text-align:center;">
+            <div style="font-size:40px;margin-bottom:12px">🏦</div>
+            <div style="font-family:'Montserrat',sans-serif;font-weight:700;margin-bottom:8px">Bank Central Asia (BCA)</div>
+            <div style="font-size:24px;letter-spacing:4px;font-family:'Montserrat',sans-serif;font-weight:900;color:var(--aqua);margin:12px 0">1234 5678 90</div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.5)">a/n WorldVoyage Indonesia</div>
+            <div style="margin-top:16px;padding:12px;background:rgba(255,122,0,0.08);border:1px solid rgba(255,122,0,0.2);border-radius:10px;font-size:13px;color:rgba(255,255,255,0.7)">
+              💡 Transfer exact amount and upload proof of payment after booking.
+            </div>
+          </div>
+        </div>
+
+        <!-- E-Wallet section -->
+        <div id="payWallet" style="display:none">
+          <div style="display:flex;gap:12px;margin-bottom:20px">
+            <div style="flex:1;background:rgba(255,255,255,0.04);border:1.5px solid rgba(98,182,203,0.15);border-radius:14px;padding:20px;text-align:center;cursor:pointer" onclick="this.style.borderColor='var(--orange)'">
+              <div style="font-size:32px;margin-bottom:8px">💚</div>
+              <div style="font-weight:700;font-size:14px">GoPay</div>
+            </div>
+            <div style="flex:1;background:rgba(255,255,255,0.04);border:1.5px solid rgba(98,182,203,0.15);border-radius:14px;padding:20px;text-align:center;cursor:pointer" onclick="this.style.borderColor='var(--orange)'">
+              <div style="font-size:32px;margin-bottom:8px">💜</div>
+              <div style="font-weight:700;font-size:14px">OVO</div>
+            </div>
+            <div style="flex:1;background:rgba(255,255,255,0.04);border:1.5px solid rgba(98,182,203,0.15);border-radius:14px;padding:20px;text-align:center;cursor:pointer" onclick="this.style.borderColor='var(--orange)'">
+              <div style="font-size:32px;margin-bottom:8px">🔵</div>
+              <div style="font-weight:700;font-size:14px">Dana</div>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Phone Number (registered to e-wallet)</label>
+            <input type="tel" class="field-input" placeholder="+62 8xx xxxx xxxx" id="walletPhone">
+          </div>
+        </div>
+
+        <!-- Promo code -->
+        <div class="field-group" style="margin-top:4px">
+          <label class="field-label"><i class="fas fa-tag"></i> Promo Code</label>
+          <div class="promo-row">
+            <input type="text" class="field-input" placeholder="e.g. VOYAGE20" id="promoCode" style="text-transform:uppercase">
+            <button class="promo-btn" onclick="applyPromo()">Apply</button>
+          </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="order-summary" id="orderSummary">
+          <div class="summary-title"><i class="fas fa-receipt"></i> Order Summary</div>
+          <div class="summary-row"><span id="sumPkg">Essential Package × 2</span><span id="sumPkgPrice">$2,598</span></div>
+          <div class="summary-row"><span>Taxes & Fees (10%)</span><span id="sumTax">$260</span></div>
+          <div class="summary-row" id="promoRow" style="display:none;color:var(--aqua)"><span>Promo Discount</span><span id="sumDiscount">-$0</span></div>
+          <div class="summary-row total"><span>Total</span><span class="price" id="sumTotal">$2,858</span></div>
+        </div>
+      </div>
+
+      <!-- STEP 4: Confirmation -->
+      <div class="step-panel" id="panel4">
+        <div class="confirm-screen">
+          <div class="confirm-icon">🎉</div>
+          <div class="confirm-title">Booking Confirmed!</div>
+          <p class="confirm-sub">Your dream trip is locked in. Check your email for full itinerary and travel documents.</p>
+          <div class="confirm-code" id="confirmCode">WV-######</div>
+          <div class="confirm-details">
+            <div class="confirm-detail">
+              <div class="confirm-detail-label">Destination</div>
+              <div class="confirm-detail-val" id="cfDest">Bali</div>
+            </div>
+            <div class="confirm-detail">
+              <div class="confirm-detail-label">Departure</div>
+              <div class="confirm-detail-val" id="cfDate">—</div>
+            </div>
+            <div class="confirm-detail">
+              <div class="confirm-detail-label">Travelers</div>
+              <div class="confirm-detail-val" id="cfTrav">2 Adults</div>
+            </div>
+            <div class="confirm-detail">
+              <div class="confirm-detail-label">Package</div>
+              <div class="confirm-detail-val" id="cfPkg">Essential</div>
+            </div>
+            <div class="confirm-detail">
+              <div class="confirm-detail-label">Total Paid</div>
+              <div class="confirm-detail-val" style="color:var(--orange)" id="cfTotal">$2,858</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /booking-body -->
+
+    <!-- Footer -->
+    <div class="booking-footer">
+      <button class="booking-back" id="bkBack" onclick="bookingBack()" style="display:none">
+        <i class="fas fa-arrow-left"></i> Back
+      </button>
+      <div class="price-tag" id="footerPrice">
+        <span class="price-tag-label">Total Price</span>
+        <span class="price-tag-val" id="footerTotal">$2,858</span>
+      </div>
+      <button class="booking-next" id="bkNext" onclick="bookingNext()">
+        Continue <i class="fas fa-arrow-right"></i>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- IMAGE MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-inner">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <button class="modal-nav modal-prev" onclick="changeModal(-1)"><i class="fas fa-chevron-left"></i></button>
+    <button class="modal-nav modal-next" onclick="changeModal(1)"><i class="fas fa-chevron-right"></i></button>
+    <img class="modal-img" id="modalImg" src="" alt="">
+    <div class="modal-caption" id="modalCaption"></div>
+  </div>
+</div>
+
+<!-- BACK TO TOP -->
+<button id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+  <i class="fas fa-arrow-up"></i>
+</button>
+
+<script>
+// ── CUSTOM CURSOR ──
+const dot = document.getElementById('cursorDot');
+const ring = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  dot.style.transform = `translate(${mx-4}px,${my-4}px)`;
+});
+function animateRing() {
+  rx += (mx - rx) * 0.15;
+  ry += (my - ry) * 0.15;
+  ring.style.transform = `translate(${rx-18}px,${ry-18}px)`;
+  requestAnimationFrame(animateRing);
+}
+animateRing();
+document.querySelectorAll('a,button,.gallery-item,.masonry-item,.map-pin,.ambient-btn').forEach(el => {
+  el.addEventListener('mouseenter', () => ring.classList.add('hovered'));
+  el.addEventListener('mouseleave', () => ring.classList.remove('hovered'));
+});
+
+// ── LOADER ──
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+  }, 2600);
+});
+
+// ── PARTICLES ──
+const particlesEl = document.getElementById('particles');
+for (let i = 0; i < 50; i++) {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  const size = Math.random() * 4 + 1;
+  p.style.cssText = `
+    width:${size}px; height:${size}px;
+    left:${Math.random()*100}%;
+    animation-duration:${Math.random()*15+8}s;
+    animation-delay:${Math.random()*10}s;
+  `;
+  particlesEl.appendChild(p);
+}
+
+// ── FOOTER STARS ──
+const starsEl = document.getElementById('footerStars');
+for (let i = 0; i < 80; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  s.style.cssText = `
+    left:${Math.random()*100}%;
+    top:${Math.random()*100}%;
+    animation-duration:${Math.random()*3+2}s;
+    animation-delay:${Math.random()*5}s;
+  `;
+  starsEl.appendChild(s);
+}
+
+// ── NAVBAR ──
+const navbar = document.getElementById('navbar');
+const hamburger = document.getElementById('hamburger');
+const mobileMenu = document.getElementById('mobileMenu');
+
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('scrolled', window.scrollY > 50);
+  document.getElementById('back-top').classList.toggle('visible', window.scrollY > 400);
+  // Progress bar
+  const pct = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  // Active nav
+  document.querySelectorAll('.nav-links a').forEach(a => {
+    if (a.hash) {
+      const sec = document.querySelector(a.hash);
+      if (sec) {
+        const top = sec.offsetTop - 100;
+        const bot = top + sec.offsetHeight;
+        a.classList.toggle('active', window.scrollY >= top && window.scrollY < bot);
+      }
+    }
+  });
+});
+
+hamburger.addEventListener('click', () => {
+  hamburger.classList.toggle('active');
+  mobileMenu.classList.toggle('open');
+});
+mobileMenu.querySelectorAll('a').forEach(a => {
+  a.addEventListener('click', () => {
+    hamburger.classList.remove('active');
+    mobileMenu.classList.remove('open');
+  });
+});
+
+// ── SCROLL REVEAL ──
+const reveals = document.querySelectorAll('.reveal, .reveal-left, .reveal-right');
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(el => revealObs.observe(el));
+
+// ── COUNTER ANIMATION ──
+const counters = document.querySelectorAll('.stat-num');
+const counterObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const target = +e.target.dataset.target;
+      const step = Math.ceil(target / 40);
+      let current = 0;
+      const tick = setInterval(() => {
+        current = Math.min(current + step, target);
+        e.target.textContent = current + (target > 100 ? '+' : '');
+        if (current >= target) clearInterval(tick);
+      }, 40);
+      counterObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+counters.forEach(c => counterObs.observe(c));
+
+// ── AMBIENT AUDIO (simulated with AudioContext tones) ──
+let currentAudio = null;
+let currentBtn = null;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function createAmbientSound(type) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const biquad = audioCtx.createBiquadFilter();
+  biquad.type = 'lowpass';
+  biquad.frequency.value = 400;
+  osc.connect(biquad);
+  biquad.connect(gain);
+  gain.connect(audioCtx.destination);
+  const types = { ocean: 80, jungle: 120, city: 200, nature: 60, cafe: 180, rain: 100, mountain: 50, snow: 40 };
+  osc.type = 'sawtooth';
+  osc.frequency.value = types[type] || 80;
+  gain.gain.setValueAtTime(0, audioCtx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.08, audioCtx.currentTime + 0.5);
+  osc.start();
+  return { osc, gain };
+}
+
+function toggleAudio(btn, type) {
+  if (currentBtn && currentBtn !== btn) {
+    currentBtn.classList.remove('playing');
+    if (currentAudio) {
+      currentAudio.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+      setTimeout(() => currentAudio.osc.stop(), 300);
+    }
+    currentAudio = null; currentBtn = null;
+  }
+  if (btn.classList.contains('playing')) {
+    btn.classList.remove('playing');
+    if (currentAudio) {
+      currentAudio.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+      setTimeout(() => currentAudio.osc.stop(), 300);
+    }
+    currentAudio = null; currentBtn = null;
+  } else {
+    btn.classList.add('playing');
+    currentAudio = createAmbientSound(type);
+    currentBtn = btn;
+  }
+}
+
+// ── MODAL ──
+let allImages = [];
+let currentIdx = 0;
+
+function openModal(src, caption) {
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('modalImg').src = src;
+  document.getElementById('modalCaption').textContent = caption;
+  document.body.style.overflow = 'hidden';
+  allImages = [...document.querySelectorAll('.gallery-item, .masonry-item')].map(el => {
+    return { src: el.getAttribute('onclick').match(/'([^']+)'/)[1], cap: el.getAttribute('onclick').match(/'([^']+)'/g)[1]?.replace(/'/g,'') };
+  });
+  currentIdx = allImages.findIndex(i => i.src === src);
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function changeModal(dir) {
+  currentIdx = (currentIdx + dir + allImages.length) % allImages.length;
+  const item = allImages[currentIdx];
+  document.getElementById('modalImg').src = item.src;
+  document.getElementById('modalCaption').textContent = item.cap;
+}
+document.getElementById('modal').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('bookingOverlay').classList.contains('open')) {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'ArrowLeft') changeModal(-1);
+    if (e.key === 'ArrowRight') changeModal(1);
+  }
+});
+
+// ── MAP SCROLL ──
+function scrollTo(hash) {
+  const el = document.querySelector(hash);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── SMOOTH SCROLL for all internal links ──
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const hash = a.getAttribute('href');
+    if (hash && hash.length > 1) {
+      e.preventDefault();
+      scrollTo(hash);
+    }
+  });
+});
+
+// ── BOOKING MODAL ──
+let bkStep = 1;
+let selectedPkg = { name: 'Essential', price: 1299 };
+let promoApplied = false;
+let currentDest = {};
+let wishlist = new Set();
+
+function openBooking(flag, name, tagline, destKey) {
+  currentDest = { flag, name, tagline, key: destKey };
+  document.getElementById('bkFlag').textContent = flag;
+  document.getElementById('bkName').textContent = name;
+  document.getElementById('bkTagline').textContent = '"' + tagline + '"';
+  
+  // Set min date to today
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('departDate').min = today;
+  document.getElementById('departDate').value = '';
+  document.getElementById('returnDate').min = today;
+  document.getElementById('returnDate').value = '';
+
+  // Reset to step 1
+  bkStep = 1;
+  promoApplied = false;
+  selectedPkg = { name: 'Essential', price: 1299 };
+  document.querySelectorAll('.package-card').forEach((c,i) => {
+    c.classList.toggle('selected', i === 0);
+  });
+  updateBookingUI();
+  updateOrderSummary();
+
+  document.getElementById('bookingOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeBooking() {
+  document.getElementById('bookingOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('bookingOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeBooking();
+});
+
+function updateBookingUI() {
+  // Update step indicators
+  for (let i = 1; i <= 4; i++) {
+    const s = document.getElementById('bs' + i);
+    s.classList.remove('active', 'done');
+    if (i < bkStep) s.classList.add('done');
+    else if (i === bkStep) s.classList.add('active');
+  }
+  // Show/hide panels
+  for (let i = 1; i <= 4; i++) {
+    const p = document.getElementById('panel' + i);
+    p.classList.toggle('active', i === bkStep);
+  }
+  // Back button
+  document.getElementById('bkBack').style.display = bkStep > 1 && bkStep < 4 ? 'flex' : 'none';
+  // Next button
+  const nextBtn = document.getElementById('bkNext');
+  const footerPrice = document.getElementById('footerPrice');
+  if (bkStep === 3) {
+    nextBtn.innerHTML = '<i class="fas fa-lock"></i> Confirm & Pay';
+  } else if (bkStep === 4) {
+    nextBtn.innerHTML = '<i class="fas fa-times"></i> Close';
+    footerPrice.style.display = 'none';
+  } else {
+    nextBtn.innerHTML = 'Continue <i class="fas fa-arrow-right"></i>';
+    footerPrice.style.display = 'flex';
+  }
+}
+
+function bookingNext() {
+  if (bkStep === 4) { closeBooking(); return; }
+  if (bkStep === 1 && !validateStep1()) return;
+  if (bkStep === 2 && !validateStep2()) return;
+  if (bkStep === 3) {
+    // Process payment
+    showConfirmation();
+    return;
+  }
+  if (bkStep === 3) updateOrderSummary();
+  bkStep++;
+  updateBookingUI();
+  document.getElementById('bookingModal').scrollTop = 0;
+}
+
+function bookingBack() {
+  if (bkStep > 1) { bkStep--; updateBookingUI(); }
+}
+
+function validateStep1() {
+  const dep = document.getElementById('departDate').value;
+  const ret = document.getElementById('returnDate').value;
+  if (!dep) { alert('Please select a departure date.'); return false; }
+  if (!ret) { alert('Please select a return date.'); return false; }
+  if (ret <= dep) { alert('Return date must be after departure date.'); return false; }
+  updateOrderSummary();
+  bkStep++;
+  updateBookingUI();
+  return false; // Handled inline
+}
+
+function validateStep2() {
+  const fn = document.getElementById('p1fname').value.trim();
+  const ln = document.getElementById('p1lname').value.trim();
+  const em = document.getElementById('p1email').value.trim();
+  if (!fn || !ln) { alert('Please enter passenger name.'); return false; }
+  if (!em || !em.includes('@')) { alert('Please enter a valid email.'); return false; }
+  updateOrderSummary();
+  bkStep++;
+  updateBookingUI();
+  return false;
+}
+
+function showConfirmation() {
+  // Generate booking code
+  const code = 'WV-' + Math.random().toString(36).substr(2, 6).toUpperCase();
+  document.getElementById('confirmCode').textContent = code;
+  document.getElementById('cfDest').textContent = currentDest.name;
+  const dep = document.getElementById('departDate').value;
+  document.getElementById('cfDate').textContent = dep ? new Date(dep).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
+  const adults = document.getElementById('adults').value;
+  const children = document.getElementById('children').value;
+  document.getElementById('cfTrav').textContent = adults + ' Adult' + (adults > 1 ? 's' : '') + (children > 0 ? ', ' + children + ' Child' + (children > 1 ? 'ren' : '') : '');
+  document.getElementById('cfPkg').textContent = selectedPkg.name;
+  document.getElementById('cfTotal').textContent = document.getElementById('sumTotal').textContent;
+  bkStep = 4;
+  updateBookingUI();
+}
+
+function selectPkg(el, name, priceStr) {
+  document.querySelectorAll('.package-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedPkg = { name, price: parseInt(el.dataset.price) };
+  updateOrderSummary();
+}
+
+function updateOrderSummary() {
+  const adults = parseInt(document.getElementById('adults').value) || 2;
+  const children = parseInt(document.getElementById('children').value) || 0;
+  const travelers = adults + (children * 0.5);
+  const base = Math.round(selectedPkg.price * travelers);
+  const tax = Math.round(base * 0.10);
+  let discount = 0;
+  if (promoApplied) discount = Math.round(base * 0.20);
+  const total = base + tax - discount;
+
+  document.getElementById('sumPkg').textContent = selectedPkg.name + ' Package × ' + adults + (children > 0 ? ' (+' + children + ' child)' : '');
+  document.getElementById('sumPkgPrice').textContent = '$' + base.toLocaleString();
+  document.getElementById('sumTax').textContent = '$' + tax.toLocaleString();
+  if (promoApplied) {
+    document.getElementById('promoRow').style.display = 'flex';
+    document.getElementById('sumDiscount').textContent = '-$' + discount.toLocaleString();
+  }
+  document.getElementById('sumTotal').textContent = '$' + total.toLocaleString();
+  document.getElementById('footerTotal').textContent = '$' + total.toLocaleString();
+}
+
+function applyPromo() {
+  const code = document.getElementById('promoCode').value.toUpperCase().trim();
+  if (code === 'VOYAGE20' || code === 'WORLD20' || code === 'SAVE20') {
+    promoApplied = true;
+    updateOrderSummary();
+    showToast('✅ Promo code applied! 20% off.');
+  } else if (code === '') {
+    showToast('⚠️ Please enter a promo code.');
+  } else {
+    showToast('❌ Invalid promo code. Try VOYAGE20');
+  }
+}
+
+// Payment tab switching
+function setPayTab(el, type) {
+  document.querySelectorAll('.pay-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('payCard').style.display = type === 'card' ? 'block' : 'none';
+  document.getElementById('payBank').style.display = type === 'bca' ? 'block' : 'none';
+  document.getElementById('payWallet').style.display = type === 'gopay' ? 'block' : 'none';
+}
+
+// Card formatting
+function formatCard(el) {
+  let v = el.value.replace(/\D/g,'').slice(0,16);
+  el.value = v.replace(/(.{4})/g,'$1 ').trim();
+  updateCardDisplay();
+}
+function formatExp(el) {
+  let v = el.value.replace(/\D/g,'');
+  if (v.length >= 2) v = v.slice(0,2) + ' / ' + v.slice(2,4);
+  el.value = v;
+  document.getElementById('cardExpDisplay').textContent = v || 'MM/YY';
+}
+function updateCardDisplay() {
+  const num = document.getElementById('cardNum').value || '•••• •••• •••• ••••';
+  document.getElementById('cardNumDisplay').textContent = num || '•••• •••• •••• ••••';
+  const first = parseInt(num.replace(/\s/g,'').charAt(0));
+  document.getElementById('cardBrand').textContent = first === 4 ? '💳' : first === 5 ? '🟠' : '💳';
+}
+function updateCardHolder(el) {
+  document.getElementById('cardHolderDisplay').textContent = el.value.toUpperCase() || 'YOUR NAME';
+}
+
+// Wishlist
+function toggleWishlist(btn, destName) {
+  const isInWishlist = wishlist.has(destName);
+  if (isInWishlist) {
+    wishlist.delete(destName);
+    btn.innerHTML = '<i class="fas fa-heart"></i> Save';
+    btn.style.borderColor = '';
+    btn.style.color = '';
+    showToast('💔 Removed from Wishlist');
+  } else {
+    wishlist.add(destName);
+    btn.innerHTML = '<i class="fas fa-heart" style="color:#ff5c8a"></i> Saved ✓';
+    btn.style.borderColor = '#ff5c8a';
+    btn.style.color = '#ff5c8a';
+    showToast('❤️ Added to Wishlist: ' + destName);
+  }
+}
+
+// Toast
+function showToast(msg) {
+  const t = document.getElementById('wishlistToast');
+  document.getElementById('wishlistMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Close booking on Escape
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (document.getElementById('bookingOverlay').classList.contains('open')) closeBooking();
+  }
+});
+</script>
+</body>
+</html>
